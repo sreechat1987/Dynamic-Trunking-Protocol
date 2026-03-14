@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DTP — Dynamic Trunking Protocol</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Sora:wght@300;400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ============================================================
+       CSS CUSTOM PROPERTIES — Design tokens
+    ============================================================ */
+    :root {
+      --bg:         #05080f;
+      --surface:    #0b1120;
+      --card:       #0f1a2e;
+      --border:     #1c2e4a;
+      --accent:     #00d4ff;
+      --accent2:    #ff6b35;
+      --accent3:    #7c3aed;
+      --text:       #e2eaf4;
+      --muted:      #6b84a3;
+      --mono:       'Space Mono', monospace;
+      --sans:       'Sora', sans-serif;
+      --radius:     12px;
+      --transition: 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* ============================================================
+       RESET & BASE
+    ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 1.75;
+      overflow-x: hidden;
+    }
+
+    ::selection { background: var(--accent); color: #000; }
+
+    /* ============================================================
+       ANIMATED GRID BACKGROUND
+    ============================================================ */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,212,255,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,212,255,0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+      animation: gridShift 20s linear infinite;
+    }
+
+    @keyframes gridShift {
+      0%   { background-position: 0 0; }
+      100% { background-position: 48px 48px; }
+    }
+
+    /* ============================================================
+       SCROLL PROGRESS BAR
+    ============================================================ */
+    #progress-bar {
+      position: fixed;
+      top: 0; left: 0;
+      height: 3px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      z-index: 9999;
+      transition: width 0.1s linear;
+    }
+
+    /* ============================================================
+       NAVBAR
+    ============================================================ */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 1000;
+      padding: 16px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(5, 8, 15, 0.75);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-logo {
+      font-family: var(--mono);
+      font-size: 1rem;
+      color: var(--accent);
+      letter-spacing: 0.1em;
+      text-decoration: none;
+    }
+
+    .nav-logo span { color: var(--accent2); }
+
+    .nav-tag {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 4px 12px;
+      border-radius: 100px;
+      letter-spacing: 0.08em;
+    }
+
+    /* ============================================================
+       HERO
+    ============================================================ */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 120px 24px 80px;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    /* Glowing orbs */
+    .hero::after {
+      content: '';
+      position: absolute;
+      top: 20%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(0,212,255,0.12) 0%, transparent 70%);
+      pointer-events: none;
+      animation: pulse 6s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+      50%       { transform: translate(-50%, -50%) scale(1.15); opacity: 0.7; }
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0,212,255,0.08);
+      border: 1px solid rgba(0,212,255,0.25);
+      border-radius: 100px;
+      padding: 6px 18px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--accent);
+      letter-spacing: 0.12em;
+      margin-bottom: 28px;
+      animation: fadeUp 0.6s ease both;
+    }
+
+    .hero-badge::before {
+      content: '';
+      width: 6px; height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: blink 1.5s ease-in-out infinite;
+    }
+
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+    h1 {
+      font-size: clamp(3rem, 9vw, 7rem);
+      font-weight: 800;
+      line-height: 1.0;
+      letter-spacing: -0.04em;
+      margin-bottom: 24px;
+      animation: fadeUp 0.7s 0.1s ease both;
+    }
+
+    h1 .word-dtp {
+      background: linear-gradient(135deg, var(--accent) 0%, #0077ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-subtitle {
+      font-size: clamp(1rem, 2.5vw, 1.3rem);
+      font-weight: 300;
+      color: var(--muted);
+      max-width: 620px;
+      margin: 0 auto 48px;
+      animation: fadeUp 0.7s 0.2s ease both;
+    }
+
+    .hero-stats {
+      display: flex;
+      gap: 40px;
+      flex-wrap: wrap;
+      justify-content: center;
+      animation: fadeUp 0.7s 0.3s ease both;
+    }
+
+    .stat {
+      text-align: center;
+    }
+
+    .stat-val {
+      font-family: var(--mono);
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--accent);
+      display: block;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Scroll indicator */
+    .scroll-hint {
+      position: absolute;
+      bottom: 32px; left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      animation: fadeUp 0.7s 0.5s ease both;
+    }
+
+    .scroll-hint span {
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      font-family: var(--mono);
+    }
+
+    .scroll-line {
+      width: 1px;
+      height: 48px;
+      background: linear-gradient(to bottom, var(--accent), transparent);
+      animation: scrollDown 1.5s ease-in-out infinite;
+    }
+
+    @keyframes scrollDown {
+      0%   { transform: scaleY(0); transform-origin: top; }
+      50%  { transform: scaleY(1); transform-origin: top; }
+      51%  { transform: scaleY(1); transform-origin: bottom; }
+      100% { transform: scaleY(0); transform-origin: bottom; }
+    }
+
+    /* ============================================================
+       MAIN CONTENT WRAPPER
+    ============================================================ */
+    main {
+      position: relative;
+      z-index: 1;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+    }
+
+    /* ============================================================
+       SECTION TITLES
+    ============================================================ */
+    .section-label {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--accent);
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .section-label::before {
+      content: '';
+      display: inline-block;
+      width: 28px;
+      height: 1px;
+      background: var(--accent);
+    }
+
+    h2 {
+      font-size: clamp(1.6rem, 4vw, 2.4rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 28px;
+      line-height: 1.2;
+    }
+
+    h3 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+      color: var(--text);
+    }
+
+    p {
+      color: #b0c4de;
+      margin-bottom: 16px;
+    }
+
+    /* ============================================================
+       INFO CARDS
+    ============================================================ */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 32px;
+      margin-bottom: 24px;
+      position: relative;
+      overflow: hidden;
+      transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition);
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 3px; height: 100%;
+      background: linear-gradient(to bottom, var(--accent), transparent);
+      opacity: 0;
+      transition: opacity var(--transition);
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(0,212,255,0.3);
+      box-shadow: 0 16px 48px rgba(0,212,255,0.07);
+    }
+
+    .card:hover::before { opacity: 1; }
+
+    /* ============================================================
+       HIGHLIGHT BOX (definition / emphasis)
+    ============================================================ */
+    .highlight-box {
+      background: rgba(0,212,255,0.06);
+      border: 1px solid rgba(0,212,255,0.2);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin: 24px 0;
+      font-size: 0.95rem;
+      color: var(--text);
+    }
+
+    .highlight-box.orange {
+      background: rgba(255,107,53,0.06);
+      border-color: rgba(255,107,53,0.25);
+    }
+
+    .highlight-box.purple {
+      background: rgba(124,58,237,0.08);
+      border-color: rgba(124,58,237,0.3);
+    }
+
+    /* ============================================================
+       KEY-VALUE PILL TAGS
+    ============================================================ */
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 16px 0;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 5px 14px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+    }
+
+    .pill.orange { color: var(--accent2); border-color: rgba(255,107,53,0.3); }
+    .pill.purple { color: #a78bfa; border-color: rgba(124,58,237,0.35); }
+
+    /* ============================================================
+       MODE CARDS — DTP modes comparison
+    ============================================================ */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin: 28px 0;
+    }
+
+    .mode-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      transition: transform var(--transition), border-color var(--transition);
+      cursor: default;
+    }
+
+    .mode-card:hover {
+      transform: translateY(-4px);
+    }
+
+    .mode-card.auto { border-top: 3px solid var(--accent3); }
+    .mode-card.desirable { border-top: 3px solid var(--accent); }
+
+    .mode-icon {
+      font-size: 2rem;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .mode-title {
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      letter-spacing: 0.06em;
+    }
+
+    .mode-card.auto .mode-title   { color: #a78bfa; }
+    .mode-card.desirable .mode-title { color: var(--accent); }
+
+    .mode-card p { font-size: 0.9rem; color: var(--muted); margin: 0; }
+
+    /* ============================================================
+       NEGOTIATION TABLE
+    ============================================================ */
+    .nego-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 28px 0;
+      font-size: 0.9rem;
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .nego-table thead th {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 12px 16px;
+      text-align: left;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--accent);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .nego-table tbody tr {
+      transition: background var(--transition);
+    }
+
+    .nego-table tbody tr:hover {
+      background: rgba(0,212,255,0.04);
+    }
+
+    .nego-table td {
+      border: 1px solid var(--border);
+      padding: 14px 16px;
+      color: #b0c4de;
+    }
+
+    .result-trunk {
+      color: #34d399;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .result-access {
+      color: var(--accent2);
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    /* ============================================================
+       STEP/TIMELINE — Real-world example
+    ============================================================ */
+    .timeline {
+      position: relative;
+      padding-left: 36px;
+      margin: 28px 0;
+    }
+
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 11px; top: 0; bottom: 0;
+      width: 2px;
+      background: linear-gradient(to bottom, var(--accent), var(--accent3), transparent);
+    }
+
+    .timeline-step {
+      position: relative;
+      margin-bottom: 28px;
+    }
+
+    .timeline-step::before {
+      content: '';
+      position: absolute;
+      left: -29px; top: 6px;
+      width: 12px; height: 12px;
+      background: var(--accent);
+      border-radius: 50%;
+      border: 2px solid var(--bg);
+      box-shadow: 0 0 0 3px rgba(0,212,255,0.2);
+    }
+
+    .timeline-step h4 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .timeline-step p { font-size: 0.9rem; color: var(--muted); margin: 0; }
+
+    /* ============================================================
+       ADMIN MODES LIST
+    ============================================================ */
+    .admin-modes {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 16px;
+      margin: 28px 0;
+    }
+
+    .admin-mode-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: transform var(--transition), border-color var(--transition);
+    }
+
+    .admin-mode-item:hover {
+      transform: translateY(-3px);
+      border-color: rgba(0,212,255,0.3);
+    }
+
+    .admin-num {
+      font-family: var(--mono);
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--border);
+      line-height: 1;
+    }
+
+    .admin-mode-item:nth-child(1) .admin-num { color: rgba(0,212,255,0.3); }
+    .admin-mode-item:nth-child(2) .admin-num { color: rgba(255,107,53,0.35); }
+    .admin-mode-item:nth-child(3) .admin-num { color: rgba(124,58,237,0.35); }
+    .admin-mode-item:nth-child(4) .admin-num { color: rgba(52,211,153,0.3); }
+
+    .admin-title {
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--text);
+    }
+
+    .admin-desc { font-size: 0.83rem; color: var(--muted); }
+
+    /* ============================================================
+       DIVIDERS
+    ============================================================ */
+    .divider {
+      border: none;
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--border), transparent);
+      margin: 60px 0;
+    }
+
+    /* ============================================================
+       SECTION SPACING
+    ============================================================ */
+    section { margin-bottom: 72px; }
+
+    /* ============================================================
+       TOOLTIP POPUP on MAC address
+    ============================================================ */
+    .tooltip-wrap {
+      position: relative;
+      display: inline;
+    }
+
+    .tooltip-target {
+      border-bottom: 1px dashed var(--accent);
+      cursor: help;
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 0.88em;
+    }
+
+    .tooltip-content {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%) scale(0.9);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.78rem;
+      color: var(--text);
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 100;
+      font-family: var(--sans);
+    }
+
+    .tooltip-wrap:hover .tooltip-content {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    /* ============================================================
+       CALLOUT / RULE OF THUMB
+    ============================================================ */
+    .callout {
+      background: linear-gradient(135deg, rgba(255,107,53,0.08), rgba(255,107,53,0.03));
+      border-left: 3px solid var(--accent2);
+      border-radius: 0 var(--radius) var(--radius) 0;
+      padding: 20px 24px;
+      margin: 28px 0;
+      font-style: italic;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .callout strong { color: var(--accent2); font-style: normal; }
+
+    /* ============================================================
+       FOOTER
+    ============================================================ */
+    footer {
+      position: relative;
+      z-index: 1;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 48px 24px 36px;
+      text-align: center;
+    }
+
+    .footer-logo {
+      font-family: var(--mono);
+      font-size: 1.1rem;
+      color: var(--accent);
+      letter-spacing: 0.12em;
+      margin-bottom: 16px;
+    }
+
+    .footer-authored {
+      /* Britannica/Britannia-style serif — using Georgia as closest system fallback 
+         with @import for web-available alternative */
+      font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, 'Times New Roman', serif;
+      font-size: 1rem;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+
+    .footer-authored strong {
+      color: var(--accent);
+      font-style: italic;
+      font-size: 1.1rem;
+    }
+
+    .footer-copy {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--border);
+      letter-spacing: 0.08em;
+      margin-top: 24px;
+    }
+
+    .footer-divider {
+      width: 60px;
+      height: 1px;
+      background: var(--border);
+      margin: 20px auto;
+    }
+
+    /* ============================================================
+       REVEAL ANIMATION (intersection observer)
+    ============================================================ */
+    .reveal {
+      opacity: 0;
+      transform: translateY(32px);
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: none;
+    }
+
+    /* ============================================================
+       RESPONSIVE
+    ============================================================ */
+    @media (max-width: 640px) {
+      nav { padding: 14px 20px; }
+      .nav-tag { display: none; }
+
+      .hero-stats { gap: 28px; }
+
+      .mode-grid { grid-template-columns: 1fr; }
+
+      .nego-table { font-size: 0.8rem; }
+      .nego-table thead th,
+      .nego-table td { padding: 10px 12px; }
+
+      .card { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Scroll progress bar -->
+  <div id="progress-bar"></div>
+
+  <!-- ============================================================
+       NAVIGATION
+  ============================================================ -->
+  <nav>
+    <a class="nav-logo" href="#">DTP<span>://</span>EXPLAINED</a>
+    <span class="nav-tag">CISCO · LAYER 2</span>
+  </nav>
+
+  <!-- ============================================================
+       HERO SECTION
+  ============================================================ -->
+  <header class="hero">
+    <div class="hero-badge">CISCO PROPRIETARY PROTOCOL</div>
+
+    <h1>
+      <span class="word-dtp">DTP</span><br />
+      Dynamic Trunking<br />Protocol
+    </h1>
+
+    <p class="hero-subtitle">
+      A deep-dive into how Cisco switches automatically negotiate trunk and access ports — no manual config required.
+    </p>
+
+    <div class="hero-stats">
+      <div class="stat">
+        <span class="stat-val">L2</span>
+        <span class="stat-label">OSI Layer</span>
+      </div>
+      <div class="stat">
+        <span class="stat-val">30s</span>
+        <span class="stat-label">Broadcast Interval</span>
+      </div>
+      <div class="stat">
+        <span class="stat-val">2</span>
+        <span class="stat-label">Dynamic Modes</span>
+      </div>
+      <div class="stat">
+        <span class="stat-val">4</span>
+        <span class="stat-label">Admin Modes</span>
+      </div>
+    </div>
+
+    <div class="scroll-hint">
+      <span>SCROLL</span>
+      <div class="scroll-line"></div>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       MAIN ARTICLE CONTENT
+  ============================================================ -->
+  <main>
+
+    <!-- ── SECTION 1: What is DTP? ── -->
+    <section class="reveal">
+      <div class="section-label">01 — Overview</div>
+      <h2>What is DTP?</h2>
+
+      <p>
+        DTP stands for <strong>Dynamic Trunking Protocol</strong>. It is a protocol that plays a foundational role in how Cisco switches manage their port configurations automatically.
+      </p>
+
+      <div class="card">
+        <div class="pill-row">
+          <span class="pill">Cisco Proprietary</span>
+          <span class="pill orange">Layer 2 Only</span>
+          <span class="pill purple">Data Link Layer</span>
+        </div>
+        <h3>Cisco Proprietary</h3>
+        <p>
+          DTP is exclusively a Cisco technology. You will only find it on Cisco devices — such as Cisco switches. Devices from other manufacturers do not support DTP.
+        </p>
+        <h3>Layer 2 Protocol</h3>
+        <p>
+          DTP operates strictly at <strong>Layer 2</strong> — the Data Link Layer of the OSI networking model. It initiates its messages directly at this layer, very similar in behavior to CDP (Cisco Discovery Protocol), another well-known Cisco Layer 2 protocol.
+        </p>
+      </div>
+    </section>
+
+    <hr class="divider" />
+
+    <!-- ── SECTION 2: Why do we use DTP? ── -->
+    <section class="reveal">
+      <div class="section-label">02 — Purpose</div>
+      <h2>Why Do We Use DTP?</h2>
+
+      <p>
+        In networking, a switch port generally has two main jobs: it can either be an <strong>Access port</strong> (used to connect a single device, such as a computer) or a <strong>Trunk port</strong> (used to connect two switches together to carry multiple signals/VLANs).
+      </p>
+
+      <div class="highlight-box">
+        <strong>Core Purpose:</strong> The main purpose of DTP is to automatically (dynamically) figure out and create Trunk ports or Access ports — without requiring manual configuration from a network engineer.
+      </div>
+
+      <p>
+        This eliminates the need for an administrator to manually set port types when connecting Cisco devices, saving time and reducing misconfiguration.
+      </p>
+    </section>
+
+    <hr class="divider" />
+
+    <!-- ── SECTION 3: Default Settings ── -->
+    <section class="reveal">
+      <div class="section-label">03 — Default Configuration</div>
+      <h2>Important Default Settings of DTP</h2>
+
+      <div class="card">
+        <h3>🔛 Always On by Default</h3>
+        <p>DTP is enabled on <strong>all Cisco switches</strong> out of the box. No manual activation is needed.</p>
+      </div>
+
+      <div class="card">
+        <h3>📡 Multicast MAC Address</h3>
+        <p>
+          When DTP sends messages to other devices, it uses a specific Multicast MAC address:
+          <span class="tooltip-wrap">
+            <span class="tooltip-target">01:00:0c:cc:cc:cc</span>
+            <span class="tooltip-content">💡 This is the same multicast address used by CDP (Cisco Discovery Protocol).</span>
+          </span>
+          — notably the same address used by CDP.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>⏱ 30-Second Interval</h3>
+        <p>DTP sends its negotiation messages periodically, at intervals of <strong>every 30 seconds</strong>. This keeps port states synchronized between connected devices.</p>
+      </div>
+    </section>
+
+    <hr class="divider" />
+
+    <!-- ── SECTION 4: Two Modes ── -->
+    <section class="reveal">
+      <div class="section-label">04 — Dynamic Modes</div>
+      <h2>The Two Modes of DTP</h2>
+
+      <p>
+        To automatically configure ports, DTP uses two specific dynamic modes. Think of them as having two different personalities:
+      </p>
+
+      <div class="mode-grid">
+        <div class="mode-card auto">
+          <span class="mode-icon">😶</span>
+          <div class="mode-title">DYNAMIC AUTO</div>
+          <p>
+            <strong>Passive / Shy.</strong> This mode will never start a conversation to become a trunk link. It simply waits for the device on the other side to initiate the negotiation.
+          </p>
+        </div>
+        <div class="mode-card desirable">
+          <span class="mode-icon">🤝</span>
+          <div class="mode-title">DYNAMIC DESIRABLE</div>
+          <p>
+            <strong>Active / Eager.</strong> This mode actively initiates the negotiation and asks the other side: "Hey, let's form a trunk link!" It reaches out first.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <hr class="divider" />
+
+    <!-- ── SECTION 5: How Modes Work Together ── -->
+    <section class="reveal">
+      <div class="section-label">05 — Negotiation Outcomes</div>
+      <h2>How These Modes Work Together</h2>
+
+      <p>
+        Consider two switches connected by a cable. Since DTP is enabled by default on both, the following outcomes occur depending on each port's mode:
+      </p>
+
+      <!-- Negotiation table -->
+      <table class="nego-table">
+        <thead>
+          <tr>
+            <th>Switch A Mode</th>
+            <th>Switch B Mode</th>
+            <th>Result</th>
+            <th>Why?</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Dynamic Auto</td>
+            <td>Dynamic Desirable</td>
+            <td><span class="result-trunk">✔ TRUNK</span></td>
+            <td>Desirable initiates; Auto agrees.</td>
+          </tr>
+          <tr>
+            <td>Dynamic Desirable</td>
+            <td>Dynamic Desirable</td>
+            <td><span class="result-trunk">✔ TRUNK</span></td>
+            <td>Both sides actively want a trunk.</td>
+          </tr>
+          <tr>
+            <td>Dynamic Auto</td>
+            <td>Dynamic Auto</td>
+            <td><span class="result-access">✖ ACCESS</span></td>
+            <td>Both wait — nobody starts. Trunking fails.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout">
+        <strong>Rule of Thumb:</strong> A port can only be an Access port <em>or</em> a Trunk port. If negotiation fails to produce a trunk, the port automatically defaults to being an <strong>Access port</strong>.
+      </div>
+    </section>
+
+    <hr class="divider" />
+
+    <!-- ── SECTION 6: Real-World Example ── -->
+    <section class="reveal">
+      <div class="section-label">06 — Real-World Scenario</div>
+      <h2>Real-World Example: Connecting a Computer</h2>
+
+      <p>
+        Imagine connecting a regular user computer to a Cisco switch. Even without manually configuring the port as "Access," it still automatically becomes one. Here's why:
+      </p>
+
+      <div class="timeline">
+        <div class="timeline-step">
+          <h4>Step 1 — DTP is Active on the Switch</h4>
+          <p>Since DTP is enabled by default, the Cisco switch begins sending DTP messages every 30 seconds to whatever device is connected to the port.</p>
+        </div>
+        <div class="timeline-step">
+          <h4>Step 2 — Computer Receives the Message</h4>
+          <p>The DTP message arrives at the computer's network interface card (NIC). However, a regular computer does not understand or speak DTP.</p>
+        </div>
+        <div class="timeline-step">
+          <h4>Step 3 — No Response is Sent Back</h4>
+          <p>Because DTP requires a valid DTP response from the other side to negotiate a trunk, and the computer sends nothing back, the trunk negotiation process fails entirely.</p>
+        </div>
+        <div class="timeline-step">
+          <h4>Step 4 — Port Becomes an Access Port</h4>
+          <p>With trunk negotiation failed, the switch port automatically (dynamically) sets itself to Access mode — the correct setting for a single end device.</p>
+        </div>
+      </div>
+
+      <div class="highlight-box orange">
+        ✅ This is DTP working exactly as intended — eliminating manual configuration by intelligently reacting to what's connected on the other end.
+      </div>
+    </section>
+
+    <hr class="divider" />
+
+    <!-- ── SECTION 7: Switch Port Modes ── -->
+    <section class="reveal">
+      <div class="section-label">07 — Port Configuration</div>
+      <h2>Understanding Switch Port Modes</h2>
+
+      <p>
+        A switch port (also known as a Layer 2 port) operates using two types of modes that work in tandem:
+      </p>
+
+      <div class="card">
+        <h3>Administrative Mode</h3>
+        <p>This is the mode that the <strong>network administrator configures</strong> on the port. It is the intended or desired state set by the person managing the network.</p>
+      </div>
+
+      <div class="card">
+        <h3>Operational Mode</h3>
+        <p>This is the mode the port <strong>actually ends up running in</strong> after it has negotiated with the device on the other side. It reflects the real, live state of the port.</p>
+      </div>
+
+      <div class="section-label" style="margin-top: 40px;">The 4 Types of Administrative Modes</div>
+      <p>As an administrator configuring a port, you have four choices for the Administrative Mode:</p>
+
+      <div class="admin-modes">
+        <div class="admin-mode-item">
+          <span class="admin-num">01</span>
+          <span class="admin-title">Static Access</span>
+          <span class="admin-desc">Manually forcing the port to be an access port.</span>
+        </div>
+        <div class="admin-mode-item">
+          <span class="admin-num">02</span>
+          <span class="admin-title">Static Trunk</span>
+          <span class="admin-desc">Manually forcing the port to be a trunk port.</span>
+        </div>
+        <div class="admin-mode-item">
+          <span class="admin-num">03</span>
+          <span class="admin-title">Dynamic Auto</span>
+          <span class="admin-desc">Passively waiting for the other side to initiate trunking.</span>
+        </div>
+        <div class="admin-mode-item">
+          <span class="admin-num">04</span>
+          <span class="admin-title">Dynamic Desirable</span>
+          <span class="admin-desc">Actively trying to initiate trunking with the other side.</span>
+        </div>
+      </div>
+
+      <div class="highlight-box purple">
+        <strong>Summary:</strong> Static modes give the administrator full manual control, while Dynamic modes let DTP negotiate the port type automatically based on what the connected device supports and requests.
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ============================================================
+       FOOTER — Written by Dev. (Britannia font)
+  ============================================================ -->
+  <footer>
+    <div class="footer-logo">DTP://EXPLAINED</div>
+    <div class="footer-divider"></div>
+    <p class="footer-authored">
+      Article written by &nbsp;<strong>Ravi</strong>
+    </p>
+    <p class="footer-copy">© Dynamic Trunking Protocol — Cisco Proprietary · Layer 2 · All concepts for educational purposes.</p>
+  </footer>
+
+  <!-- ============================================================
+       JAVASCRIPT
+  ============================================================ -->
+  <script>
+    /* ── Scroll Progress Bar ── */
+    const bar = document.getElementById('progress-bar');
+    window.addEventListener('scroll', () => {
+      const scrolled = window.scrollY;
+      const total    = document.body.scrollHeight - window.innerHeight;
+      bar.style.width = Math.min((scrolled / total) * 100, 100) + '%';
+    });
+
+    /* ── Intersection Observer — Reveal on scroll ── */
+    const revealEls = document.querySelectorAll('.reveal');
+    const observer  = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target); // fire once only
+        }
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -60px 0px' });
+
+    revealEls.forEach(el => observer.observe(el));
+
+    /* ── Staggered card children animation ── */
+    document.querySelectorAll('.admin-modes').forEach(grid => {
+      const items = grid.querySelectorAll('.admin-mode-item');
+      items.forEach((item, i) => {
+        item.style.transitionDelay = `${i * 0.07}s`;
+        item.classList.add('reveal');
+        observer.observe(item);
+      });
+    });
+  </script>
+
+</body>
+</html>
